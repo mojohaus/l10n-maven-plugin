@@ -1,8 +1,3 @@
-title: Introduction
-author:
-- Milos Kleint
-date: 2007-08-26
-
 <!--
 Licensed to the Apache Software Foundation (ASF) under one
 or more contributor license agreements.  See the NOTICE file
