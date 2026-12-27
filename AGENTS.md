@@ -1,8 +1,5 @@
 # Agent guide for l10n-maven-plugin
 
-This file is for automated agents and human contributors working on this repository. It records
-what the code and the POMs do not make obvious.
-
 ## Layout
 
 This is a single-module Maven plugin with one goal, `report` (`L10NStatusReport`, a Maven report).
@@ -26,6 +23,9 @@ bundle has. The `aggregate` parameter builds one report at the root of a multi-m
   configuration API.
 
 ## Tests
+
+For report changes, check a specific missing or translated key and verify the module it belongs to
+in the aggregate report.
 
 - There are no unit tests: `src/test` does not exist and Surefire reports "No tests to run".
   The integration tests are the only tests.
@@ -67,25 +67,21 @@ bundle has. The `aggregate` parameter builds one report at the root of a multi-m
 
 ## Documentation updates
 
-A change that users or contributors can notice ships with the documentation it affects, in the same pull
-request. A refactor with no visible effect needs none.
+Update affected docs in the same PR for user or contributor changes. Internal refactors need no docs.
 
 - A new or changed parameter or default of the report: the Javadoc of the field in `L10NStatusReport`, which
   becomes the goal page, and the matching section of `src/site/markdown/index.md` (Reading the Report, Choosing
   the Bundles, Aggregate Report).
 - The page is plain Markdown. Its first plugin declaration carries the version as
   `<version><!-- latest release --></version>`, so no example goes stale.
-- A page added, removed or renamed: the menu in `src/site/site.xml`. Never rename a published page; its URL is
-  linked from elsewhere.
+- Update the menu in `src/site/site.xml` when pages change. Preserve published URLs.
 - The Maven or Java requirement, or how to build and release: `README.md`, and the Requirements section of
   `src/site/markdown/index.md`.
-- A new convention, build gate or test fixture: this file.
+- Record new conventions, gates and fixtures here.
 
 Check the result with `mvn site` and open `target/site/index.html`.
 
 ## Pull requests
 
-- Squash and rebase merges are enabled; merge commits are not. Release Drafter, through the shared
-  release-drafter workflow, builds the release notes from pull request titles
-  and labels, so the title should describe the change for a user.
+- Squash or rebase only. Release Drafter uses PR titles and labels, so describe the change for users.
 
