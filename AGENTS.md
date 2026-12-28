@@ -27,8 +27,7 @@ bundle has. The `aggregate` parameter builds one report at the root of a multi-m
 For report changes, check a specific missing or translated key and verify the module it belongs to
 in the aggregate report.
 
-- There are no unit tests: `src/test` does not exist and Surefire reports "No tests to run".
-  The integration tests are the only tests.
+- Run `mvn test` for the bundle comparison tests. Use the integration tests to verify the rendered report.
 
 ## Integration tests
 

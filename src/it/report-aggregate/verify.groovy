@@ -11,6 +11,8 @@ assert reportBody.contains('en - English')
 assert reportBody.contains('de - German')
 assert reportBody.contains('mod1')
 assert reportBody.contains('mod2')
+assert reportBody.contains('<tr><td>mod2.missing</td></tr>')
+assert reportBody.contains('M:</td><td><b>1</b>')
 
 
 // report files not exist in modules

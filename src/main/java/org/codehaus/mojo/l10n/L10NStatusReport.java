@@ -25,15 +25,16 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.ResourceBundle;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
@@ -306,14 +307,15 @@ public class L10NStatusReport extends AbstractMavenReport {
                 }
                 if (wr.getFile().getName().endsWith(".properties")
                         && !localedPattern.matcher(wr.getFile().getName()).matches()) {
-                    usedFiles.add(wr);
                     sink.tableRow();
                     tableCell(wr.getPath());
                     Properties props = new Properties();
                     try (BufferedInputStream in = new BufferedInputStream(
                             Files.newInputStream(wr.getFile().toPath()))) {
                         props.load(in);
-                        wr.getProperties().put(Wrapper.DEFAULT_LOCALE, props);
+                        wr.defaults = props;
+                        usedFiles.add(wr);
+
                         tableCell(String.valueOf(props.size()), true);
                         count[0] = count[0] + props.size();
                         if (locales != null) {
@@ -327,47 +329,36 @@ public class L10NStatusReport extends AbstractMavenReport {
                                     try (BufferedInputStream in2 =
                                             new BufferedInputStream(Files.newInputStream(locFile.toPath()))) {
                                         props2.load(in2);
-                                        wr.getProperties().put(loc, props2);
-                                        Set<String> missing = new HashSet<>(props.stringPropertyNames());
-                                        missing.removeAll(props2.stringPropertyNames());
-                                        Set<String> additional = new HashSet<>(props2.stringPropertyNames());
-                                        additional.removeAll(props.stringPropertyNames());
-                                        Set<String> nonTranslated = new HashSet<>();
-                                        for (String k : props.stringPropertyNames()) {
-                                            String val1 = props.getProperty(k);
-                                            String val2 = props2.getProperty(k);
-                                            if (val1.equals(val2)) {
-                                                nonTranslated.add(k);
-                                            }
-                                        }
-                                        count[i] = count[i] + (props.size() - missing.size() - nonTranslated.size());
+                                        BundleComparison comparison = new BundleComparison(props, props2);
+                                        wr.comparisons.put(loc, comparison);
+                                        count[i] += comparison.translated;
                                         StringBuilder statusRows = new StringBuilder();
-                                        if (!missing.isEmpty()) {
+                                        if (!comparison.missing.isEmpty()) {
                                             statusRows
                                                     .append("<tr><td>")
                                                     .append(missingKeysLabel)
                                                     .append("</td><td><b>")
-                                                    .append(missing.size())
+                                                    .append(comparison.missing.size())
                                                     .append("</b></td></tr>");
                                         } else {
                                             statusRows.append("<tr><td>&nbsp;</td><td>&nbsp;</td></tr>");
                                         }
-                                        if (!additional.isEmpty()) {
+                                        if (!comparison.additional.isEmpty()) {
                                             statusRows
                                                     .append("<tr><td>")
                                                     .append(additionalKeysLabel)
                                                     .append("</td><td><b>")
-                                                    .append(additional.size())
+                                                    .append(comparison.additional.size())
                                                     .append("</b></td></tr>");
                                         } else {
                                             statusRows.append("<tr><td>&nbsp;</td><td>&nbsp;</td></tr>");
                                         }
-                                        if (!nonTranslated.isEmpty()) {
+                                        if (!comparison.nonTranslated.isEmpty()) {
                                             statusRows
                                                     .append("<tr><td>")
                                                     .append(nontranslatedKeysLabel)
                                                     .append("</td><td><b>")
-                                                    .append(nonTranslated.size())
+                                                    .append(comparison.nonTranslated.size())
                                                     .append("</b></td></tr>");
                                         }
                                         tableCell(wrapInTable(okLabel, statusRows.toString()), true);
@@ -440,40 +431,22 @@ public class L10NStatusReport extends AbstractMavenReport {
                     for (Wrapper wr : usedFiles) {
                         sink.tableRow();
                         tableCell(wr.getPath());
-                        Properties defs = wr.getProperties().get(Wrapper.DEFAULT_LOCALE);
-                        Properties locals = wr.getProperties().get(x);
-                        if (locals == null) {
-                            locals = new Properties();
+                        BundleComparison comparison = wr.comparisons.get(x);
+                        if (comparison == null) {
+                            // An absent locale file has no translated keys.
+                            comparison = new BundleComparison(wr.defaults, new Properties());
                         }
-                        Set<String> missing = new TreeSet<>(defs.stringPropertyNames());
-                        missing.removeAll(locals.stringPropertyNames());
-                        String cell = "";
-                        for (String s : missing) {
-                            cell = cell + "<tr><td>" + s + "</td></tr>";
+                        tableCell(keyRows(okLabel, comparison.missing), true);
+                        tableCell(keyRows(okLabel, comparison.additional), true);
+                        StringBuilder rows = new StringBuilder();
+                        for (Map.Entry<String, String> entry : comparison.nonTranslated.entrySet()) {
+                            rows.append("<tr><td>")
+                                    .append(entry.getKey())
+                                    .append("</td><td>\"")
+                                    .append(entry.getValue())
+                                    .append("\"</td></tr>");
                         }
-                        tableCell(wrapInTable(okLabel, cell), true);
-                        Set<String> additional = new TreeSet<>(locals.stringPropertyNames());
-                        additional.removeAll(defs.stringPropertyNames());
-                        cell = "";
-                        for (String ex : additional) {
-                            cell = cell + "<tr><td>" + ex + "</td></tr>";
-                        }
-                        tableCell(wrapInTable(okLabel, cell), true);
-                        Set<String> nonTranslated = new TreeSet<>();
-                        for (String k : defs.stringPropertyNames()) {
-                            String val1 = defs.getProperty(k);
-                            String val2 = locals.getProperty(k);
-                            if (val1.equals(val2)) {
-                                nonTranslated.add(k);
-                            }
-                        }
-
-                        cell = "";
-                        for (String n : nonTranslated) {
-                            cell = cell + "<tr><td>" + n + "</td><td>\"" + defs.getProperty(n) + "\"</td></tr>";
-                        }
-
-                        tableCell(wrapInTable(okLabel, cell), true);
+                        tableCell(wrapInTable(okLabel, rows.toString()), true);
 
                         sink.tableRow_();
                     }
@@ -504,6 +477,14 @@ public class L10NStatusReport extends AbstractMavenReport {
             return locale;
         }
 
+        private String keyRows(String okLabel, List<String> keys) {
+            StringBuilder rows = new StringBuilder();
+            for (String key : keys) {
+                rows.append("<tr><td>").append(key).append("</td></tr>");
+            }
+            return wrapInTable(okLabel, rows.toString());
+        }
+
         private String wrapInTable(String okLabel, String cell) {
             if (cell.isEmpty()) {
                 cell = okLabel;
@@ -511,6 +492,34 @@ public class L10NStatusReport extends AbstractMavenReport {
                 cell = "<table><tbody>" + cell + "</tbody></table>";
             }
             return cell;
+        }
+    }
+
+    static final class BundleComparison {
+        final List<String> missing = new ArrayList<>();
+        final List<String> additional = new ArrayList<>();
+        final Map<String, String> nonTranslated = new TreeMap<>();
+        final int translated;
+
+        BundleComparison(Properties defaults, Properties localized) {
+            Set<String> defaultKeys = defaults.stringPropertyNames();
+            for (String key : defaultKeys) {
+                String value = defaults.getProperty(key);
+                String localizedValue = localized.getProperty(key);
+                if (localizedValue == null) {
+                    missing.add(key);
+                } else if (value.equals(localizedValue)) {
+                    nonTranslated.put(key, value);
+                }
+            }
+            for (String key : localized.stringPropertyNames()) {
+                if (!defaultKeys.contains(key)) {
+                    additional.add(key);
+                }
+            }
+            Collections.sort(missing);
+            Collections.sort(additional);
+            translated = defaultKeys.size() - missing.size() - nonTranslated.size();
         }
     }
 
@@ -522,15 +531,14 @@ public class L10NStatusReport extends AbstractMavenReport {
 
         private final MavenProject proj;
 
-        private final Map<String, Properties> properties;
+        private Properties defaults;
 
-        static final String DEFAULT_LOCALE = "Default";
+        private final Map<String, BundleComparison> comparisons = new HashMap<>();
 
         public Wrapper(String p, File f, MavenProject prj) {
             path = p;
             file = f;
             proj = prj;
-            properties = new HashMap<>();
         }
 
         public File getFile() {
@@ -543,10 +551,6 @@ public class L10NStatusReport extends AbstractMavenReport {
 
         public MavenProject getProject() {
             return proj;
-        }
-
-        public Map<String, Properties> getProperties() {
-            return properties;
         }
     }
 
