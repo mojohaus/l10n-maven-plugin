@@ -144,6 +144,11 @@ under the License.
       <artifactId>plexus-utils</artifactId>
       <version>4.3.0</version>
     </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-api</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <reporting>
