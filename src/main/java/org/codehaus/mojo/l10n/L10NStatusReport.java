@@ -24,7 +24,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -277,7 +276,7 @@ public class L10NStatusReport extends AbstractMavenReport {
                 int ind = 2;
                 for (String localeCode : locales) {
                     headers[ind] = localeCode;
-                    ind = ind + 1;
+                    ind++;
 
                     Locale locale = createLocale(localeCode);
                     if (locale == null) {
@@ -290,7 +289,6 @@ public class L10NStatusReport extends AbstractMavenReport {
             }
             tableHeader(headers);
             int[] count = new int[locales != null ? locales.size() + 1 : 1];
-            Arrays.fill(count, 0);
             MavenProject lastPrj = null;
             Set<Wrapper> usedFiles = new TreeSet<>(new WrapperComparator());
             for (Wrapper wr : files) {
@@ -317,7 +315,7 @@ public class L10NStatusReport extends AbstractMavenReport {
                         usedFiles.add(wr);
 
                         tableCell(String.valueOf(props.size()), true);
-                        count[0] = count[0] + props.size();
+                        count[0] += props.size();
                         if (locales != null) {
                             int i = 1;
                             for (String loc : locales) {
@@ -366,7 +364,7 @@ public class L10NStatusReport extends AbstractMavenReport {
                                 } else {
                                     tableCell(missingFileLabel);
                                 }
-                                i = i + 1;
+                                i++;
                             }
                         }
                     } catch (IOException ex) {
